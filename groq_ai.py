@@ -5,6 +5,38 @@ from groq import Groq
 
 client = Groq(api_key=os.getenv("groq_api_key"))
 
+ACTIVE_CHAT_MODELS = [
+    m for m in [
+        os.getenv("GROQ_MODEL", "").strip(),
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+    ] if m
+]
+
+
+def _create_chat_completion(messages, temperature=0.1, top_p=1):
+    """Call Groq chat completion using the first working model in ACTIVE_CHAT_MODELS."""
+    last_error = None
+    seen = set()
+    for model_name in ACTIVE_CHAT_MODELS:
+        if model_name in seen:
+            continue
+        seen.add(model_name)
+        try:
+            return client.chat.completions.create(
+                model=model_name,
+                messages=messages,
+                temperature=temperature,
+                top_p=top_p,
+            )
+        except Exception as exc:
+            last_error = exc
+            err_str = str(exc).lower()
+            if "model_not_found" in err_str or "does not exist" in err_str or "rate_limit" in err_str or "429" in err_str:
+                continue
+            raise
+    raise last_error
+
 
 def analyze_resume(text):
 
@@ -183,8 +215,7 @@ Return JSON in this exact format:
 
     try:
 
-        response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+        response = _create_chat_completion(
             messages=[
                 {"role": "system", "content": "You are a strict ATS resume analyzer that only returns valid JSON."},
                 {"role": "user", "content": prompt}
@@ -251,8 +282,7 @@ Original Text:
 Output ONLY the enhanced text. Do not add intro, explanations, or quotes.
 """
     try:
-        response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+        response = _create_chat_completion(
             messages=[
                 {"role": "system", "content": "You are a professional resume optimizer."},
                 {"role": "user", "content": prompt}
@@ -291,8 +321,7 @@ JSON output structure:
 """
 
     try:
-        response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+        response = _create_chat_completion(
             messages=[
                 {"role": "system", "content": "You are a strict ATS resume tailoring assistant that only outputs valid JSON."},
                 {"role": "user", "content": prompt}
@@ -345,8 +374,7 @@ JSON format:
 }}
 """
     try:
-        response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+        response = _create_chat_completion(
             messages=[
                 {"role": "system", "content": "You are a strict ATS keyword analyzer that only outputs valid JSON."},
                 {"role": "user", "content": prompt}
@@ -368,3 +396,134 @@ JSON format:
     except Exception as e:
         print("KEYWORD ANALYSIS ERROR:", str(e))
         return {"matched": [], "missing": [], "error": str(e)}
+
+
+def parse_score(raw_score):
+    """Parse a score string or number into an integer clamped to 0..100."""
+    if isinstance(raw_score, (int, float)):
+        return max(0, min(100, int(round(raw_score))))
+    if isinstance(raw_score, str):
+        match = re.search(r"(\d+(?:\.\d+)?)", raw_score)
+        if match:
+            return max(0, min(100, int(round(float(match.group(1))))))
+    return 0
+
+
+def _clean_string_list(items):
+    """Normalize a list of strings by stripping whitespace and deduplicating."""
+    if not isinstance(items, list):
+        return []
+    seen = set()
+    cleaned = []
+    for item in items:
+        val = str(item).strip()
+        if not val or val.lower() in {"none", "n/a", "missing", "null"}:
+            continue
+        key = val.lower()
+        if key not in seen:
+            seen.add(key)
+            cleaned.append(val)
+    return cleaned
+
+
+def _fallback_name_from_filename(filename):
+    """Derive a readable candidate name fallback from an uploaded filename."""
+    base = os.path.splitext(os.path.basename(filename or ""))[0]
+    base = re.sub(r"[_\-]+", " ", base)
+    base = re.sub(r"\s+", " ", base).strip()
+    return base.title() if base else "Candidate"
+
+
+def analyze_resume_for_ranking(resume_text, job_description, filename=""):
+    """Analyze a single resume against a job description for multi-resume ranking."""
+    prompt = f"""
+You are an advanced ATS Resume Evaluator and Candidate Ranker.
+
+Compare this resume strictly against the target job description.
+
+Resume:
+{resume_text[:8000]}
+
+Job Description:
+{job_description[:4000]}
+
+Rules:
+1. Extract the candidate's full name and email from the resume header if present; otherwise return empty string "".
+2. Extract only skills/technologies/keywords explicitly supported by the resume and required or valued by the job description.
+3. "matched_skills": Skills/technologies required or mentioned in the job description that ARE present in the resume (allow clear equivalents like React.js / React).
+4. "missing_skills": Important skills/technologies/qualifications required in the job description that are NOT found in the resume.
+5. Calculate a realistic integer "score" from 0 to 100 reflecting overall fit (skills coverage, relevant experience, projects, and role alignment).
+6. Provide a concise 1-2 sentence "summary" explaining why the candidate fits or lacks fit for this role.
+7. Provide up to 4 practical "suggestions" noting key gaps or ways to improve fit.
+8. Return ONLY valid JSON. Do NOT return markdown or extra text.
+
+JSON format:
+{{
+  "candidate_name": "Jane Doe",
+  "candidate_email": "jane@example.com",
+  "score": 82,
+  "matched_skills": ["Python", "Flask", "SQL"],
+  "missing_skills": ["Docker", "AWS"],
+  "summary": "Strong Python and Flask backend background matching core API requirements, missing containerization and cloud deployment experience.",
+  "suggestions": ["Highlight Docker or Kubernetes experience", "Add AWS deployment projects"]
+}}
+"""
+    try:
+        response = _create_chat_completion(
+            messages=[
+                {"role": "system", "content": "You are a strict ATS resume ranker that only returns valid JSON."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.1,
+        )
+
+        result = response.choices[0].message.content.strip()
+        result = result.replace("```json", "").replace("```", "").strip()
+
+        match = re.search(r"\{.*\}", result, re.DOTALL)
+        if not match:
+            return {
+                "candidate_name": _fallback_name_from_filename(filename),
+                "candidate_email": "",
+                "score": 0,
+                "matched_skills": [],
+                "missing_skills": [],
+                "summary": "",
+                "suggestions": [],
+                "error": "AI did not return valid JSON"
+            }
+
+        data = json.loads(match.group())
+
+        raw_name = str(data.get("candidate_name", "") or "").strip()
+        if not raw_name or raw_name.lower() in {"unknown", "missing", "n/a", "none", "candidate"}:
+            candidate_name = _fallback_name_from_filename(filename)
+        else:
+            candidate_name = raw_name
+
+        raw_email = str(data.get("candidate_email", "") or "").strip()
+        if raw_email.lower() in {"unknown", "missing", "n/a", "none"}:
+            raw_email = ""
+
+        return {
+            "candidate_name": candidate_name,
+            "candidate_email": raw_email,
+            "score": parse_score(data.get("score", 0)),
+            "matched_skills": _clean_string_list(data.get("matched_skills", [])),
+            "missing_skills": _clean_string_list(data.get("missing_skills", [])),
+            "summary": str(data.get("summary", "") or "").strip(),
+            "suggestions": _clean_string_list(data.get("suggestions", [])),
+        }
+
+    except Exception as e:
+        print("RANKING ANALYSIS ERROR:", str(e))
+        return {
+            "candidate_name": _fallback_name_from_filename(filename),
+            "candidate_email": "",
+            "score": 0,
+            "matched_skills": [],
+            "missing_skills": [],
+            "summary": "",
+            "suggestions": [],
+            "error": str(e)
+        }

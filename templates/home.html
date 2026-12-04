@@ -1127,6 +1127,18 @@
             </svg>
             Job Fit
         </li>
+        <li class="slide" onclick="switchTab('resume-ranking', this)">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 6h13"></path>
+                <path d="M8 12h13"></path>
+                <path d="M8 18h13"></path>
+                <path d="M3 6h.01"></path>
+                <path d="M3 12h.01"></path>
+                <path d="M3 18h.01"></path>
+            </svg>
+            Resume Ranking
+            <span class="slide-badge">MULTI</span>
+        </li>
     </ul>
 
     <!-- AI Tools Links -->
@@ -1620,16 +1632,16 @@
 
                     <!-- Column 2: Upload Resume -->
                     <div class="jobfit-card" style="justify-content: space-between;">
-                        <h3 class="section-title" style="margin-top: 0; font-size: 16px; font-weight: 700; border-bottom: 2px solid rgba(13,110,253,0.1); padding-bottom: 8px; color: var(--text-main);"><i class="fa-solid fa-file-arrow-up"></i> Upload Target Resume</h3>
+                        <h3 class="section-title" style="margin-top: 0; font-size: 16px; font-weight: 700; border-bottom: 2px solid rgba(13,110,253,0.1); padding-bottom: 8px; color: var(--text-main);"><i class="fa-solid fa-file-arrow-up"></i> Upload Target Resume(s)</h3>
                         
                         <label for="jobfit-file" class="labelFile-premium">
                             <svg xml:space="preserve" viewBox="0 0 184.69 184.69" width="44" height="44" fill="currentColor">
                                 <g><path d="M149.968,50.186c-8.017-14.308-23.796-22.515-40.717-19.813 C102.609,16.43,88.713,7.576,73.087,7.576c-22.117,0-40.112,17.994-40.112,40.115 c0,0.913,0.036,1.854,0.118,2.834C14.004,54.875,0,72.11,0,91.959 c0,23.456,19.082,42.535,42.538,42.535h33.623v-7.025H42.538 c-19.583,0-35.509-15.929-35.509-35.509 c0-17.526,13.084-32.621,30.442-35.105 c0.931-0.132,1.768-0.633,2.326-1.392 c0.555-0.755,0.795-1.704,0.644-2.63 c-0.297-1.904-0.447-3.582-0.447-5.139 c0-18.249,14.852-33.094,33.094-33.094 c13.703,0,25.789,8.26,30.803,21.04 c0.63,1.621,2.351,2.534,4.058,2.14 c15.425-3.568,29.919,3.883,36.604,17.168 c0.508,1.027,1.503,1.736,2.641,1.897 c17.368,2.473,30.481,17.569,30.481,35.112 c0,19.58-15.937,35.509-35.52,35.509H97.391v7.025h44.761 c23.459,0,42.538-19.079,42.538-42.535 C184.69,71.545,169.884,53.901,149.968,50.186z"/></g>
                             </svg>
-                            <p style="margin-top: 12px; font-weight: 600; font-size: 14px;">Browse or Drag Resume File</p>
-                            <p style="font-size: 11px; opacity: 0.7; margin-top: 2px; color: var(--text-muted);">(PDF format only)</p>
+                            <p style="margin-top: 12px; font-weight: 600; font-size: 14px;">Browse or Drag Resume File(s)</p>
+                            <p style="font-size: 11px; opacity: 0.7; margin-top: 2px; color: var(--text-muted);">(PDF, PNG, JPG — select 1 for Job Fit or multiple to Rank & Save)</p>
                         </label>
-                        <input class="input" name="resume" id="jobfit-file" type="file" required>
+                        <input class="input" name="resume" id="jobfit-file" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple required>
                         
                         <button type="button" class="btn-jobfit-submit" id="btn-jobfit-submit" onclick="startJobFitAnalysis()">
                             <i class="fa-solid fa-magnifying-glass-chart"></i>
@@ -1740,6 +1752,580 @@
         </div>
     </div>
 
+    <!-- .......................................................Multi-Resume Ranking........................................................ -->
+
+    <div id="resume-ranking" class="tab-content" style="padding: 10px 0 30px 0;">
+        <style>
+            .ranking-container {
+                display: flex;
+                flex-direction: column;
+                gap: 24px;
+                width: 100%;
+                box-sizing: border-box;
+            }
+            .ranking-alert {
+                padding: 14px 18px;
+                border-radius: 12px;
+                font-size: 14px;
+                font-weight: 500;
+                border: 1px solid transparent;
+            }
+            .ranking-alert.success {
+                background: #ecfdf5;
+                border-color: #a7f3d0;
+                color: #065f46;
+            }
+            .ranking-alert.error {
+                background: #fef2f2;
+                border-color: #fecaca;
+                color: #991b1b;
+            }
+            .ranking-alert.warning {
+                background: #fffbeb;
+                border-color: #fde68a;
+                color: #92400e;
+            }
+            [data-theme="dark"] .ranking-alert.success {
+                background: rgba(16, 185, 129, 0.12);
+                border-color: rgba(16, 185, 129, 0.35);
+                color: #6ee7b7;
+            }
+            [data-theme="dark"] .ranking-alert.error {
+                background: rgba(239, 68, 68, 0.12);
+                border-color: rgba(239, 68, 68, 0.35);
+                color: #fca5a5;
+            }
+            [data-theme="dark"] .ranking-alert.warning {
+                background: rgba(245, 158, 11, 0.12);
+                border-color: rgba(245, 158, 11, 0.35);
+                color: #fcd34d;
+            }
+            .ranking-input {
+                width: 100%;
+                padding: 11px 14px;
+                border-radius: 10px;
+                border: 1px solid var(--card-border);
+                background: var(--bg-color);
+                color: var(--text-main);
+                font-size: 14px;
+                font-family: inherit;
+                box-sizing: border-box;
+                outline: none;
+            }
+            .ranking-input:focus {
+                border-color: var(--primary);
+            }
+            .ranking-file-list {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-top: 8px;
+                max-height: 110px;
+                overflow-y: auto;
+            }
+            .ranking-file-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 10px;
+                border-radius: 8px;
+                font-size: 12px;
+                font-weight: 600;
+                background: var(--sidebar-bg-active);
+                color: var(--primary);
+                border: 1px solid var(--card-border);
+            }
+            .ranking-sessions-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+                gap: 12px;
+            }
+            .ranking-session-pill {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                padding: 14px 16px;
+                border-radius: 12px;
+                background: var(--bg-color);
+                border: 1px solid var(--card-border);
+                text-decoration: none;
+                color: var(--text-main);
+                transition: all 0.2s ease;
+                box-sizing: border-box;
+            }
+            .ranking-session-pill:hover {
+                border-color: var(--primary);
+                transform: translateY(-2px);
+            }
+            .ranking-session-pill.active {
+                background: var(--sidebar-bg-active);
+                border-color: var(--primary);
+                box-shadow: 0 0 0 1px var(--primary);
+            }
+            .ranking-session-title {
+                font-weight: 700;
+                font-size: 14px;
+                color: var(--text-main);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .ranking-session-meta {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font-size: 12px;
+                color: var(--text-muted);
+            }
+            .ranking-stats-row {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 14px;
+            }
+            .ranking-stat-box {
+                background: var(--bg-color);
+                border: 1px solid var(--card-border);
+                border-radius: 12px;
+                padding: 14px 16px;
+            }
+            .ranking-stat-label {
+                font-size: 11px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                color: var(--text-light);
+                margin-bottom: 6px;
+            }
+            .ranking-stat-val {
+                font-size: 20px;
+                font-weight: 800;
+                color: var(--text-main);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .ranking-btn-sm {
+                margin-top: 0 !important;
+                padding: 8px 14px !important;
+                font-size: 13px !important;
+                font-weight: 600 !important;
+                border-radius: 8px !important;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                text-decoration: none;
+                cursor: pointer;
+                box-shadow: none !important;
+                transform: none !important;
+            }
+            .ranking-btn-outline {
+                background: var(--card-bg) !important;
+                color: var(--text-main) !important;
+                border: 1px solid var(--card-border) !important;
+            }
+            .ranking-btn-outline:hover {
+                border-color: var(--primary) !important;
+                color: var(--primary) !important;
+            }
+            .ranking-btn-danger {
+                background: #fef2f2 !important;
+                color: #dc2626 !important;
+                border: 1px solid #fecaca !important;
+            }
+            .ranking-btn-danger:hover {
+                background: #fee2e2 !important;
+            }
+            [data-theme="dark"] .ranking-btn-danger {
+                background: rgba(239, 68, 68, 0.14) !important;
+                color: #fca5a5 !important;
+                border-color: rgba(239, 68, 68, 0.3) !important;
+            }
+            .ranking-toolbar {
+                display: flex;
+                gap: 12px;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+            }
+            .ranking-candidate-card {
+                background: var(--bg-color);
+                border: 1px solid var(--card-border);
+                border-radius: 14px;
+                padding: 20px;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+                transition: border-color 0.2s ease;
+            }
+            .ranking-candidate-card:hover {
+                border-color: var(--primary);
+            }
+            .ranking-candidate-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                flex-wrap: wrap;
+            }
+            .ranking-rank-wrap {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                min-width: 220px;
+            }
+            .rank-badge {
+                width: 42px;
+                height: 42px;
+                border-radius: 12px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 800;
+                font-size: 16px;
+                flex-shrink: 0;
+                background: var(--card-bg);
+                border: 1px solid var(--card-border);
+                color: var(--text-main);
+            }
+            .rank-badge.rank-1 {
+                background: #fef3c7;
+                border-color: #f59e0b;
+                color: #b45309;
+            }
+            .rank-badge.rank-2 {
+                background: #e2e8f0;
+                border-color: #94a3b8;
+                color: #334155;
+            }
+            .rank-badge.rank-3 {
+                background: #ffedd5;
+                border-color: #fb923c;
+                color: #9a3412;
+            }
+            .ranking-score-block {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                min-width: 220px;
+            }
+            .ranking-score-bar-track {
+                width: 130px;
+                height: 10px;
+                border-radius: 999px;
+                background: var(--card-border);
+                overflow: hidden;
+            }
+            .ranking-score-bar-fill {
+                height: 100%;
+                border-radius: 999px;
+            }
+            .ranking-skills-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+            }
+            .ranking-skill-box {
+                background: var(--card-bg);
+                border: 1px solid var(--card-border);
+                border-radius: 12px;
+                padding: 14px;
+            }
+            .ranking-skill-box-title {
+                font-size: 12px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                margin-bottom: 10px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+            .ranking-add-more-bar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
+                padding: 14px 16px;
+                background: var(--bg-color);
+                border: 1px dashed var(--primary);
+                border-radius: 12px;
+            }
+            @media (max-width: 992px) {
+                .ranking-stats-row { grid-template-columns: repeat(2, 1fr); }
+                .ranking-skills-grid { grid-template-columns: 1fr; }
+            }
+            @media (max-width: 600px) {
+                .ranking-stats-row { grid-template-columns: 1fr; }
+            }
+        </style>
+
+        <div class="ranking-container">
+            <div class="dashboard-header" style="margin-bottom: 5px;">
+                <div>
+                    <h1>Multi-Resume Ranking</h1>
+                    <p style="margin: 6px 0 0 0; color: var(--text-muted); font-size: 14px;">
+                        Upload multiple resumes against a job description. Rankings, matched skills, and missing skills are automatically saved.
+                    </p>
+                </div>
+            </div>
+
+            {% if ranking_success %}
+            <div class="ranking-alert success">{{ ranking_success }}</div>
+            {% endif %}
+
+            {% if ranking_error %}
+            <div class="ranking-alert error">{{ ranking_error }}</div>
+            {% endif %}
+
+            {% if ranking_warnings %}
+            <div class="ranking-alert warning">
+                <strong>Some files could not be processed:</strong>
+                <ul style="margin: 8px 0 0 0; padding-left: 18px;">
+                    {% for w in ranking_warnings %}
+                        <li><strong>{{ w.filename }}:</strong> {{ w.reason }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <!-- New Multi-Resume Ranking Upload Form -->
+            <form method="POST" enctype="multipart/form-data" id="multi-ranking-form">
+                <input type="hidden" name="form_type" value="multi_ranking">
+                <div class="jobfit-grid-setup">
+                    <div class="jobfit-card">
+                        <h3 class="section-title" style="margin: 0;">1. Target Role &amp; Job Description</h3>
+                        <div>
+                            <label for="ranking-job-title" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-muted);">Job Title / Campaign Name (optional)</label>
+                            <input type="text" id="ranking-job-title" name="job_title" class="ranking-input" placeholder="e.g., Senior Python Backend Engineer">
+                        </div>
+                        <div style="flex-grow: 1; display: flex; flex-direction: column;">
+                            <label for="ranking-jobdesc" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-muted);">Job Description / Required Skills</label>
+                            <textarea id="ranking-jobdesc" name="jobdesc" class="ranking-input" placeholder="Paste the full job description or required skills..." required style="min-height: 155px; resize: vertical; flex-grow: 1;"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="jobfit-card" style="justify-content: space-between;">
+                        <h3 class="section-title" style="margin: 0;">2. Upload Multiple Resumes</h3>
+                        <label for="ranking-files" class="labelFile-premium" id="ranking-dropzone" style="height: 165px;">
+                            <svg viewBox="0 0 24 24" width="38" height="38" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            <p id="ranking-dropzone-title" style="margin: 10px 0 2px 0; font-weight: 600; font-size: 14px;">Browse or Drag Multiple Resumes</p>
+                            <p style="font-size: 12px; opacity: 0.75; margin: 0; color: var(--text-muted);">Select multiple PDF, PNG, or JPG files</p>
+                        </label>
+                        <input class="input" name="resumes" id="ranking-files" type="file" accept=".pdf,.png,.jpg,.jpeg" multiple>
+                        <div class="ranking-file-list" id="ranking-file-list"></div>
+                        <div id="ranking-file-actions" style="display: none; justify-content: space-between; align-items: center; margin-top: 4px;">
+                            <label for="ranking-files" class="ranking-btn-sm ranking-btn-outline" style="cursor: pointer;">+ Add More Resumes</label>
+                            <button type="button" class="ranking-btn-sm ranking-btn-danger" onclick="clearRankingFiles()">Clear All</button>
+                        </div>
+
+                        <button type="button" class="btn-jobfit-submit" id="btn-multi-ranking-submit" onclick="startMultiRanking()" style="margin-top: 8px;">
+                            <span class="btn-text">Rank &amp; Save Resumes</span>
+                            <span class="scan-bar"></span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Saved Ranking Sessions -->
+            <div class="jobfit-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 2px solid var(--card-border); padding-bottom: 12px;">
+                    <h3 style="margin: 0; font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;">Saved Ranking Sessions ({{ ranking_sessions|length }})</h3>
+                    {% if selected_ranking %}
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <a href="{{ url_for('export_ranking_csv', session_id=selected_ranking.id) }}" class="ranking-btn-sm ranking-btn-outline">Export CSV</a>
+                        <form method="POST" action="{{ url_for('delete_ranking_session', session_id=selected_ranking.id) }}" style="margin: 0;" onsubmit="return confirm('Delete this saved ranking session and all its candidates?');">
+                            <button type="submit" class="ranking-btn-sm ranking-btn-danger">Delete Session</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if ranking_sessions %}
+                <div class="ranking-sessions-grid">
+                    {% for sess in ranking_sessions %}
+                    <a href="{{ url_for('home', tab='resume-ranking', session_id=sess.id) }}" class="ranking-session-pill {% if selected_ranking and selected_ranking.id == sess.id %}active{% endif %}">
+                        <div class="ranking-session-title" title="{{ sess.job_title }}">{{ sess.job_title }}</div>
+                        <div class="ranking-session-meta">
+                            <span>{{ sess.candidate_count }} {{ 'resume' if sess.candidate_count == 1 else 'resumes' }}</span>
+                            <span style="font-weight: 700; color: var(--primary);">Top: {{ sess.top_score }}%</span>
+                        </div>
+                        <div style="font-size: 11px; color: var(--text-light);">{{ sess.created_at }}</div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p style="margin: 4px 0; color: var(--text-muted); font-size: 14px;">
+                    No saved rankings yet. Paste a job description and upload one or more resumes above to generate your first saved ranked list.
+                </p>
+                {% endif %}
+            </div>
+
+            <!-- Selected Ranked List -->
+            {% if selected_ranking %}
+            <div class="jobfit-card">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+                    <div>
+                        <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary);">Saved Ranked List</span>
+                        <h2 style="margin: 4px 0 6px 0; font-size: 22px; font-weight: 800; color: var(--text-main);">{{ selected_ranking.job_title }}</h2>
+                        <details style="font-size: 13px; color: var(--text-muted); max-width: 820px;">
+                            <summary style="cursor: pointer; font-weight: 600; color: var(--primary);">View Job Description</summary>
+                            <p style="white-space: pre-wrap; margin: 10px 0 0 0; padding: 12px; background: var(--bg-color); border: 1px solid var(--card-border); border-radius: 10px; line-height: 1.5;">{{ selected_ranking.job_description }}</p>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- Summary Stats -->
+                <div class="ranking-stats-row">
+                    <div class="ranking-stat-box">
+                        <div class="ranking-stat-label">Resumes Ranked</div>
+                        <div class="ranking-stat-val">{{ selected_ranking.stats.total }}</div>
+                    </div>
+                    <div class="ranking-stat-box">
+                        <div class="ranking-stat-label">Top Match Score</div>
+                        <div class="ranking-stat-val" style="color: #16a34a;">{{ selected_ranking.stats.top_score }}%</div>
+                    </div>
+                    <div class="ranking-stat-box">
+                        <div class="ranking-stat-label">Average Score</div>
+                        <div class="ranking-stat-val" style="color: var(--primary);">{{ selected_ranking.stats.avg_score }}%</div>
+                    </div>
+                    <div class="ranking-stat-box">
+                        <div class="ranking-stat-label">Top Candidate</div>
+                        <div class="ranking-stat-val" title="{{ selected_ranking.stats.top_candidate }}">{{ selected_ranking.stats.top_candidate }}</div>
+                    </div>
+                </div>
+
+                {% if selected_ranking.stats.common_missing %}
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 14px; background: var(--bg-color); border-radius: 10px; border: 1px solid var(--card-border);">
+                    <span style="font-size: 12px; font-weight: 700; color: var(--text-muted); margin-right: 4px;">Common Missing Skills:</span>
+                    {% for skill in selected_ranking.stats.common_missing %}
+                        <span class="ats-badge missing" style="margin: 2px; padding: 4px 10px; font-size: 12px;">{{ skill }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Add More Resumes to Existing Saved Session -->
+                <form method="POST" enctype="multipart/form-data" id="add-more-resumes-form" class="ranking-add-more-bar">
+                    <input type="hidden" name="form_type" value="multi_ranking">
+                    <input type="hidden" name="existing_session_id" value="{{ selected_ranking.id }}">
+                    <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <strong style="font-size: 13px; color: var(--text-main);">Add More Resumes to This Ranking</strong>
+                        <span style="font-size: 12px; color: var(--text-muted);">New uploads are scored against this same job description and re-ranked automatically.</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <input type="file" name="resumes" id="add-more-files" accept=".pdf,.png,.jpg,.jpeg" multiple required style="font-size: 13px; color: var(--text-muted);">
+                        <button type="submit" id="btn-add-more-submit" class="ranking-btn-sm" onclick="if(document.getElementById('add-more-files').files.length){this.innerText='Ranking...';}">Add &amp; Re-Rank</button>
+                    </div>
+                </form>
+
+                <!-- Search / Filter Toolbar -->
+                {% if selected_ranking.candidates %}
+                <div class="ranking-toolbar">
+                    <input type="text" id="ranking-search-input" class="ranking-input" placeholder="Filter candidates by name, filename, or skill..." style="max-width: 340px;" oninput="filterRankedCandidates()">
+                    <select id="ranking-score-filter" class="ranking-input" style="max-width: 190px;" onchange="filterRankedCandidates()">
+                        <option value="0">All Scores</option>
+                        <option value="75">75%+ Strong Fit</option>
+                        <option value="50">50%+ Moderate Fit</option>
+                    </select>
+                </div>
+
+                <!-- Ranked Candidates List -->
+                <div id="ranked-candidates-list" style="display: flex; flex-direction: column; gap: 14px;">
+                    {% for cand in selected_ranking.candidates %}
+                    <div class="ranking-candidate-card"
+                         data-score="{{ cand.score }}"
+                         data-search="{{ (cand.candidate_name ~ ' ' ~ cand.file_name ~ ' ' ~ (cand.matched_skills|join(' ')) ~ ' ' ~ (cand.missing_skills|join(' ')))|lower }}">
+                        <div class="ranking-candidate-top">
+                            <div class="ranking-rank-wrap">
+                                <div class="rank-badge {% if cand.rank == 1 %}rank-1{% elif cand.rank == 2 %}rank-2{% elif cand.rank == 3 %}rank-3{% endif %}">
+                                    #{{ cand.rank }}
+                                </div>
+                                <div>
+                                    <div style="font-size: 17px; font-weight: 800; color: var(--text-main);">{{ cand.candidate_name }}</div>
+                                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                                        File: {{ cand.file_name }}{% if cand.candidate_email %} &bull; {{ cand.candidate_email }}{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+                                <div class="ranking-score-block">
+                                    <div style="text-align: right;">
+                                        <div style="font-size: 22px; font-weight: 800; color: {% if cand.score >= 75 %}#16a34a{% elif cand.score >= 50 %}#2563eb{% else %}#dc2626{% endif %};">{{ cand.score }}%</div>
+                                        <div style="font-size: 11px; color: var(--text-light); font-weight: 600;">Match Score</div>
+                                    </div>
+                                    <div class="ranking-score-bar-track">
+                                        <div class="ranking-score-bar-fill" style="width: {{ cand.score }}%; background: {% if cand.score >= 75 %}#16a34a{% elif cand.score >= 50 %}#2563eb{% else %}#dc2626{% endif %};"></div>
+                                    </div>
+                                </div>
+
+                                <form method="POST" action="{{ url_for('delete_ranking_item', ranking_id=cand.id) }}" style="margin: 0;" onsubmit="return confirm('Remove this candidate from the ranked list?');">
+                                    <button type="submit" class="ranking-btn-sm ranking-btn-danger">Remove</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        {% if cand.summary %}
+                        <p style="margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text-muted);">
+                            {{ cand.summary }}
+                        </p>
+                        {% endif %}
+
+                        <div class="ranking-skills-grid">
+                            <div class="ranking-skill-box">
+                                <div class="ranking-skill-box-title" style="color: #15803d;">
+                                    <span>Matched Skills</span>
+                                    <span>{{ cand.matched_skills|length }}</span>
+                                </div>
+                                <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                    {% for skill in cand.matched_skills %}
+                                        <span class="ats-badge match" style="margin: 2px; padding: 5px 11px; font-size: 12px;">&#10003; {{ skill }}</span>
+                                    {% else %}
+                                        <span style="font-size: 12px; color: var(--text-light);">No matched skills detected.</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="ranking-skill-box">
+                                <div class="ranking-skill-box-title" style="color: #b91c1c;">
+                                    <span>Missing Skills</span>
+                                    <span>{{ cand.missing_skills|length }}</span>
+                                </div>
+                                <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                    {% for skill in cand.missing_skills %}
+                                        <span class="ats-badge missing" style="margin: 2px; padding: 5px 11px; font-size: 12px;">! {{ skill }}</span>
+                                    {% else %}
+                                        <span class="ats-badge match" style="margin: 2px; padding: 5px 11px; font-size: 12px;">No missing required skills</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if cand.suggestions %}
+                        <details style="font-size: 13px; color: var(--text-muted);">
+                            <summary style="cursor: pointer; font-weight: 600; color: var(--text-main);">Improvement Notes ({{ cand.suggestions|length }})</summary>
+                            <ul style="margin: 8px 0 0 0; padding-left: 18px;">
+                                {% for sug in cand.suggestions %}
+                                    <li>{{ sug }}</li>
+                                {% endfor %}
+                            </ul>
+                        </details>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p style="margin: 0; color: var(--text-muted); font-size: 14px;">No candidates left in this ranking session. Upload resumes above to populate it.</p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
     <!-- ...........................................................Resume Builder................................................................. -->
 
     <div id="resume-builder" class="tab-content" style="padding: 40px; border-radius: 16px; text-align: center; margin-top: 20px; background: var(--card-bg); border: 1px solid var(--card-border); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.025);">
@@ -1821,28 +2407,34 @@
     // Restore Active Tab After Refresh
     // ===============================
     window.addEventListener("DOMContentLoaded", () => {
+        const serverActiveTab = "{{ active_tab }}";
+        const hasExplicitTab = {{ 'true' if explicit_tab else 'false' }};
 
-        // Determine if the navigation is a reload
-        const navigationEntry = performance.getEntriesByType("navigation")[0];
-        const isReload = navigationEntry ? navigationEntry.type === "reload" : (window.performance && window.performance.navigation && window.performance.navigation.type === 1);
-        const referrer = document.referrer;
-        
-        // If the user lands on home from a different page (not a reload),
-        // always default to the main dashboard tab.
-        if (!isReload) {
-            let shouldReset = true;
-            if (referrer) {
-                try {
-                    const refUrl = new URL(referrer);
-                    if (refUrl.pathname === "/home") {
-                        shouldReset = false;
+        if (hasExplicitTab && serverActiveTab) {
+            localStorage.setItem("activeTab", serverActiveTab);
+        } else {
+            // Determine if the navigation is a reload
+            const navigationEntry = performance.getEntriesByType("navigation")[0];
+            const isReload = navigationEntry ? navigationEntry.type === "reload" : (window.performance && window.performance.navigation && window.performance.navigation.type === 1);
+            const referrer = document.referrer;
+            
+            // If the user lands on home from a different page (not a reload),
+            // always default to the main dashboard tab.
+            if (!isReload) {
+                let shouldReset = true;
+                if (referrer) {
+                    try {
+                        const refUrl = new URL(referrer);
+                        if (refUrl.pathname === "/home") {
+                            shouldReset = false;
+                        }
+                    } catch (e) {
+                        // Ignore URL parse errors
                     }
-                } catch (e) {
-                    // Ignore URL parse errors
                 }
-            }
-            if (shouldReset) {
-                localStorage.setItem("activeTab", "dashboard");
+                if (shouldReset) {
+                    localStorage.setItem("activeTab", "dashboard");
+                }
             }
         }
 
@@ -1902,24 +2494,191 @@
     }
 
     // ===============================
-    // Job Fit File Upload Name
+    // Job Fit File Upload Name & Multi-File Queue
     // ===============================
     const jobFitFile = document.getElementById("jobfit-file");
+    const jobFitQueue = typeof DataTransfer !== "undefined" ? new DataTransfer() : null;
+
+    function syncJobFitLabel() {
+        if (!jobFitFile) return;
+        let fileName = "Browse or Drag Resume File(s)";
+        if (jobFitFile.files && jobFitFile.files.length === 1) {
+            fileName = jobFitFile.files[0].name;
+        } else if (jobFitFile.files && jobFitFile.files.length > 1) {
+            fileName = `${jobFitFile.files.length} resumes selected (will rank & save)`;
+        }
+        const labelText = jobFitFile.previousElementSibling?.querySelector("p");
+        if (labelText) {
+            labelText.textContent = fileName;
+        }
+    }
 
     if (jobFitFile) {
-
         jobFitFile.addEventListener("change", function () {
-
-            const fileName = this.files[0]
-                ? this.files[0].name
-                : "Browse Resume";
-
-            const labelText = this.previousElementSibling.querySelector("p");
-
-            if (labelText) {
-                labelText.textContent = fileName;
+            if (jobFitQueue && this.files) {
+                Array.from(this.files).forEach(file => {
+                    const exists = Array.from(jobFitQueue.files).some(
+                        f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified
+                    );
+                    if (!exists) jobFitQueue.items.add(file);
+                });
+                this.files = jobFitQueue.files;
             }
+            syncJobFitLabel();
+        });
+    }
 
+    // ===============================
+    // Multi-Resume Ranking File Queue, Drag-Drop, Submit & Filter
+    // ===============================
+    const rankingFilesInput = document.getElementById("ranking-files");
+    const rankingDropzone = document.getElementById("ranking-dropzone");
+    const rankingFileQueue = typeof DataTransfer !== "undefined" ? new DataTransfer() : null;
+
+    function appendToRankingQueue(fileList) {
+        if (!rankingFilesInput || !fileList) return;
+        if (!rankingFileQueue) {
+            renderRankingSelectedFiles(fileList);
+            return;
+        }
+        Array.from(fileList).forEach(file => {
+            const exists = Array.from(rankingFileQueue.files).some(
+                f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified
+            );
+            if (!exists) {
+                rankingFileQueue.items.add(file);
+            }
+        });
+        rankingFilesInput.files = rankingFileQueue.files;
+        renderRankingSelectedFiles(rankingFilesInput.files);
+    }
+
+    function removeRankingFile(index) {
+        if (!rankingFileQueue || !rankingFilesInput) return;
+        const next = new DataTransfer();
+        Array.from(rankingFileQueue.files).forEach((file, i) => {
+            if (i !== index) next.items.add(file);
+        });
+        rankingFileQueue.items.clear();
+        Array.from(next.files).forEach(file => rankingFileQueue.items.add(file));
+        rankingFilesInput.files = rankingFileQueue.files;
+        renderRankingSelectedFiles(rankingFilesInput.files);
+    }
+
+    function clearRankingFiles() {
+        if (!rankingFilesInput) return;
+        if (rankingFileQueue) {
+            rankingFileQueue.items.clear();
+            rankingFilesInput.files = rankingFileQueue.files;
+        } else {
+            rankingFilesInput.value = "";
+        }
+        renderRankingSelectedFiles(rankingFilesInput.files);
+    }
+
+    function renderRankingSelectedFiles(fileList) {
+        const listEl = document.getElementById("ranking-file-list");
+        const titleEl = document.getElementById("ranking-dropzone-title");
+        const actionsEl = document.getElementById("ranking-file-actions");
+        if (!listEl || !titleEl) return;
+
+        listEl.innerHTML = "";
+        if (!fileList || fileList.length === 0) {
+            titleEl.textContent = "Browse or Drag Multiple Resumes";
+            if (actionsEl) actionsEl.style.display = "none";
+            return;
+        }
+        titleEl.textContent = `${fileList.length} ${fileList.length === 1 ? "resume" : "resumes"} queued to rank`;
+        if (actionsEl) actionsEl.style.display = "flex";
+        Array.from(fileList).forEach((file, idx) => {
+            const pill = document.createElement("span");
+            pill.className = "ranking-file-pill";
+
+            const nameSpan = document.createElement("span");
+            nameSpan.textContent = file.name;
+            pill.appendChild(nameSpan);
+
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.textContent = "×";
+            removeBtn.title = "Remove file";
+            removeBtn.style.cssText = "margin:0;padding:0 4px;background:none;border:none;color:inherit;font-size:15px;font-weight:800;line-height:1;cursor:pointer;box-shadow:none;";
+            removeBtn.onclick = () => removeRankingFile(idx);
+            pill.appendChild(removeBtn);
+
+            listEl.appendChild(pill);
+        });
+    }
+
+    if (rankingFilesInput) {
+        rankingFilesInput.addEventListener("change", function () {
+            appendToRankingQueue(this.files);
+        });
+    }
+
+    if (rankingDropzone && rankingFilesInput) {
+        ["dragenter", "dragover"].forEach(eventName => {
+            rankingDropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                rankingDropzone.style.borderColor = "var(--primary)";
+                rankingDropzone.style.background = "var(--sidebar-bg-active)";
+            }, false);
+        });
+        ["dragleave", "drop"].forEach(eventName => {
+            rankingDropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (eventName === "dragleave") {
+                    rankingDropzone.style.borderColor = "var(--sidebar-border)";
+                    rankingDropzone.style.background = "var(--bg-color)";
+                }
+            }, false);
+        });
+        rankingDropzone.addEventListener("drop", (e) => {
+            const files = e.dataTransfer && e.dataTransfer.files;
+            if (files && files.length > 0) {
+                appendToRankingQueue(files);
+            }
+        }, false);
+    }
+
+    function startMultiRanking() {
+        const jdInput = document.getElementById("ranking-jobdesc");
+        const filesInput = document.getElementById("ranking-files");
+        const btn = document.getElementById("btn-multi-ranking-submit");
+
+        if (!jdInput || jdInput.value.trim() === "") {
+            alert("Please enter a job description or required skills first.");
+            return;
+        }
+        if (!filesInput || !filesInput.files || filesInput.files.length === 0) {
+            alert("Please select at least one resume to rank.");
+            return;
+        }
+
+        if (btn) {
+            btn.classList.add("analyzing");
+            const btnText = btn.querySelector(".btn-text");
+            if (btnText) {
+                btnText.innerText = `Ranking ${filesInput.files.length} Resume(s)...`;
+            }
+        }
+        setTimeout(() => {
+            const form = document.getElementById("multi-ranking-form");
+            if (form) form.submit();
+        }, 400);
+    }
+
+    function filterRankedCandidates() {
+        const query = (document.getElementById("ranking-search-input")?.value || "").toLowerCase().trim();
+        const minScore = parseInt(document.getElementById("ranking-score-filter")?.value || "0", 10);
+        document.querySelectorAll("#ranked-candidates-list .ranking-candidate-card").forEach(card => {
+            const score = parseInt(card.getAttribute("data-score") || "0", 10);
+            const text = card.getAttribute("data-search") || "";
+            const matchesText = !query || text.includes(query);
+            const matchesScore = score >= minScore;
+            card.style.display = (matchesText && matchesScore) ? "flex" : "none";
         });
     }
 
